@@ -1,189 +1,143 @@
-# 🧩 Automação de Deploy com FastAPI, Docker e Argo CD
+# 🚀 CI/CD com FastAPI + Docker + GitHub Actions + Argo CD
 
-Este projeto demonstra um pipeline completo de integração e entrega contínua (CI/CD) para uma API FastAPI. Ele utiliza **Docker**, **GitHub Actions** e **Argo CD** para automatizar todo o ciclo de build, push e deploy em um ambiente Kubernetes local via **Rancher Desktop**.
+Este projeto demonstra uma pipeline completa de **Integração Contínua (CI)** e **Entrega Contínua (CD)** para uma API **FastAPI**, utilizando:
 
----
-
-## 🧠 Visão Geral
-
-A ideia central é que cada alteração feita no código da API gere automaticamente uma nova imagem Docker publicada no **Docker Hub**. Essa nova imagem é referenciada por um repositório de manifests Kubernetes que o **Argo CD** monitora, garantindo que o cluster sempre reflita a versão mais recente do código.
-
----
-
-## ⚙️ Stack Utilizada
-
-- **Python 3.10 + FastAPI** — API base.
-- **Docker** — Criação e empacotamento da aplicação.
-- **Docker Hub** — Armazenamento das imagens.
-- **GitHub Actions** — Pipeline CI/CD.
-- **Kubernetes (Rancher Desktop)** — Cluster local.
-- **Argo CD** — Entrega contínua com GitOps.
+- 🐳 **Docker** e **Docker Hub**
+- ⚙️ **GitHub Actions**
+- ☸️ **Kubernetes (Rancher Desktop)**
+- 🔁 **Argo CD (GitOps)**
 
 ---
 
-## 📦 Estrutura dos Repositórios
+## 📦 Estrutura do Projeto
 
-| Repositório | Função |
-|--------------|--------|
-| `api-fastapi` | Código da API, Dockerfile e workflow do GitHub Actions |
-| `k8s-deploy` | Manifests Kubernetes versionados e sincronizados pelo Argo CD |
-
----
-
-## 🚀 Passo a Passo
-
-### 1️⃣ Configuração da API
-Crie uma API simples com FastAPI:
-
-```python
-from fastapi import FastAPI
-
-app = FastAPI()
-
-@app.get("/")
-def read_root():
-    return {"status": "Aplicação rodando!"}
 ```
-
-**Requisitos:**
-```
-fastapi
-uvicorn
-```
-
-**Dockerfile:**
-```dockerfile
-FROM python:3.10-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
-```
-
-Teste localmente:
-```bash
-docker build -t api-fastapi .
-docker run -p 8080:8080 api-fastapi
+api-fastapi/
+├── .github/
+│   └── workflows/
+│       └── ci-cd.yml         # Pipeline GitHub Actions
+├── app/
+│   ├── main.py               # API principal
+│   ├── requirements.txt      # Dependências
+│   └── Dockerfile            # Build da imagem
+└── README.md                 # Documentação
 ```
 
 ---
 
-### 2️⃣ Publicação no Docker Hub
-Crie um repositório público no Docker Hub, por exemplo: `usuario/api-fastapi`.
+## ⚙️ Tecnologias
 
-Tags automáticas criadas via pipeline:
-- `latest`
-- `sha-commit` (hash curto do commit Git)
+| Tecnologia | Função |
+|-------------|--------|
+| **FastAPI** | Framework web para API Python |
+| **Docker** | Containerização da aplicação |
+| **Docker Hub** | Registro remoto de imagens |
+| **GitHub Actions** | CI/CD automatizado |
+| **Argo CD** | Entrega contínua (GitOps) |
+| **Rancher Desktop** | Ambiente Kubernetes local |
 
 ---
 
-### 3️⃣ Manifests Kubernetes
-**Deployment:**
+## 🧠 Conceito da Pipeline
+
+A pipeline executa as seguintes etapas automaticamente:
+
+1. **Build da imagem Docker**
+2. **Push da imagem para o Docker Hub**
+3. **Atualização do repositório `k8s-deploy`**
+4. **Argo CD detecta a mudança e aplica o novo deploy no cluster Kubernetes**
+
+---
+
+## 🔑 Secrets necessárias no GitHub
+
+Adicione no repositório `api-fastapi` os seguintes **Secrets**:
+
+| Nome | Valor | Descrição |
+|------|--------|-----------|
+| `DOCKER_USERNAME` | seu usuário Docker Hub | para login no Docker Hub |
+| `DOCKER_PASSWORD` | token de acesso Docker | para push da imagem |
+| `GH_PAT` | Personal Access Token do GitHub | permite atualizar `k8s-deploy` |
+
+> 🔒 **Importante:** O `GH_PAT` deve ter permissão `repo:contents` (gravação em repositórios).
+
+---
+
+## 🧩 Arquivo `.github/workflows/ci-cd.yml`
+
 ```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: api-fastapi
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: api-fastapi
-  template:
-    metadata:
-      labels:
-        app: api-fastapi
-    spec:
-      containers:
-        - name: api-fastapi
-          image: usuario/api-fastapi:latest
-          ports:
-            - containerPort: 8080
-```
+name: build-and-deploy
 
-**Service:**
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: api-fastapi
-spec:
-  selector:
-    app: api-fastapi
-  ports:
-    - port: 8080
-      targetPort: 8080
-  type: ClusterIP
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Login no Docker Hub
+        run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+
+      - name: Obter short SHA
+        id: vars
+        run: echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+
+      - name: Build e push da imagem Docker
+        run: |
+          docker build -t ${{ secrets.DOCKER_USERNAME }}/lucas-repositore:${{ env.SHORT_SHA }} .
+          docker push ${{ secrets.DOCKER_USERNAME }}/lucas-repositore:${{ env.SHORT_SHA }}
+
+      - name: Atualizar repositório de manifests
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          git clone https://${GH_PAT}@github.com/Lucasbianchleite/k8s-deploy.git
+          cd k8s-deploy
+          sed -i "s#image: .*\$#image: ${{ secrets.DOCKER_USERNAME }}/lucas-repositore:${{ env.SHORT_SHA }}#" deployment.yaml
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -m "Atualiza imagem para ${{ secrets.DOCKER_USERNAME }}/lucas-repositore:${{ env.SHORT_SHA }}" || echo "Nada para commitar"
+          git push
 ```
 
 ---
 
-### 4️⃣ Pipeline CI/CD (GitHub Actions)
+## ⚙️ Deploy com Argo CD
 
-**Secrets obrigatórios:**
-- `DOCKER_USERNAME` — usuário do Docker Hub
-- `DOCKER_PASSWORD` — token do Docker Hub
-- `GH_TOKEN` — token pessoal com permissão de escrita
-
-Pipeline executa:
-1. Build e push da imagem no Docker Hub.
-2. Atualização automática do repositório `k8s-deploy` com a nova tag.
-3. O Argo CD detecta a atualização e sincroniza o cluster.
+1. Acesse o Argo CD (`http://localhost:8080`).
+2. Crie um novo **App**:
+   - **Repo URL:** `https://github.com/Lucasbianchleite/k8s-deploy`
+   - **Path:** `.`
+   - **Cluster:** `https://kubernetes.default.svc`
+   - **Namespace:** `default`
+3. Sincronize a aplicação.
 
 ---
 
-### 5️⃣ Instalação do Argo CD
+## 🧪 Teste
+
+Após sincronizar, execute:
 
 ```bash
-kubectl create namespace argocd
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl get pods
+kubectl port-forward svc/hello-service 8080:80
 ```
 
-Acesse o painel:
-```bash
-kubectl port-forward -n argocd svc/argocd-server 9090:443
-```
-Abra [http://localhost:9090](http://localhost:9090) e faça login com a senha inicial obtida via:
-```bash
-kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
-```
+Acesse: http://localhost:8080/
 
 ---
 
-### 6️⃣ Configuração no Argo CD
-- **App Name:** api-fastapi
-- **Repo URL:** `https://github.com/usuario/k8s-deploy`
-- **Path:** `/`
-- **Cluster:** `in-cluster`
-- **Namespace:** `default`
-- **Auto-Sync:** ativado
+## 🖼️ Evidências Esperadas
 
----
-
-### 7️⃣ Teste Final
-Exponha o serviço:
-```bash
-kubectl port-forward svc/api-fastapi 8080:8080
-```
-Acesse: [http://localhost:8080](http://localhost:8080)
-
-Cada novo commit no repositório da API resultará em:
-1. Build da nova imagem;
-2. Push para o Docker Hub;
-3. Atualização dos manifests Kubernetes;
-4. Deploy automático via Argo CD.
-
----
-
-## 💡 Benefícios
-- Pipeline CI/CD real, simples e totalmente automatizado.
-- Deploy contínuo com GitOps.
-- Integração entre Docker, GitHub Actions e Argo CD.
-- Zero intervenção manual após a configuração inicial.
-
----
-
-## 👨‍💻 Autor
-**Otávio Lana** — Estudante de Segurança da Informação e entusiasta de DevSecOps, Cloud e automação.  
-Apaixonado por aprender, aplicar e compartilhar conhecimento sobre infraestrutura moderna e práticas de segurança em nuvem.
+- ✅ Build e push da imagem no Docker Hub
+- ✅ Atualização automática dos manifests (`deployment.yaml`)
+- ✅ Aplicação sincronizada no Argo CD
+- ✅ Pod rodando (`kubectl get pods`)
+- ✅ API acessível com nova mensagem
