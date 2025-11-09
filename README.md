@@ -279,7 +279,8 @@ kubectl port-forward svc/hello-app 8080:8080
 
 Acesse: [http://localhost:8080](http://localhost:8080)
 
-📸 *Print esperado:* Navegador exibindo `{"message": "Hello World!"}`
+📸 <img width="1920" height="918" alt="image" src="https://github.com/user-attachments/assets/16c46d90-9063-40ce-805f-25c7722322ce" />
+
 
 **Atualize a mensagem no código (`main.py`)** e faça push →  
 O pipeline executará automaticamente:
@@ -288,7 +289,8 @@ O pipeline executará automaticamente:
 3. Sincronização automática pelo Argo CD
 4. Novo pod criado com a nova versão
 
-📸 *Print esperado:*  
+📸 <img width="1920" height="984" alt="image" src="https://github.com/user-attachments/assets/c9556980-4b72-45a1-ad61-015876cec173" />
+  
 - Pipeline `build-and-deploy` rodando com sucesso  
 - Argo CD detectando a nova versão e aplicando update  
 - Navegador mostrando a nova mensagem
@@ -302,13 +304,8 @@ Com este projeto, foi possível implementar **CI/CD completo com GitOps** utiliz
 - Deploy automatizado no **Kubernetes via Argo CD**
 - Integração entre **Docker Hub, GitHub e Rancher Desktop**
 - Sincronização contínua entre código e infraestrutura
-
-📸 *Print esperado:*  
 - Argo CD com aplicação *Healthy*  
 - `kubectl get pods` mostrando o novo pod atualizado  
 - Navegador exibindo mensagem modificada
 
----
 
-**Autor:** Lucas Bianch Leite  
-**Contato:** [github.com/Lucasbianchleite](https://github.com/Lucasbianchleite)
