@@ -48,8 +48,14 @@ Automatizar o ciclo completo de desenvolvimento, build, deploy e execução de u
 | [k8s-deploy](https://github.com/Lucasbianchleite/k8s-deploy) | Contém os manifests Kubernetes (Deployment, Service) observados pelo Argo CD |
 
 ---
-api-fastapi
-## 🧩 Etapa 1 – Criação da Aplicação FastAPI
+No repositório `API-FastAPI`, devemos ter os seguintes arquivos essenciais:
+
+| Arquivo          | Função / Descrição                                      |
+|-----------------|--------------------------------------------------------|
+| `ci-cd.yml`      | Define o workflow de CI/CD no GitHub Actions, automatizando testes, build e deploy. |
+| `Dockerfile`     | Contém as instruções para criar a imagem Docker da API. |
+| `main.py`        | Arquivo principal da API FastAPI.                    |
+| `requirements.txt` | Lista de dependências Python necessárias para rodar a API. |
 
 **Arquivo `main.py`**
 ```python
@@ -78,14 +84,6 @@ COPY . .
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
 ```
 
-**Teste local**
-```bash
-docker build -t hello-app .
-docker run -p 8082:8080 hello-app
-# → http://localhost:8082
-```
-
-📸 *Print esperado:* Navegador exibindo `{"message": "Hello World!"}`
 
 ---
 
@@ -142,14 +140,18 @@ jobs:
           git push origin main
 ```
 
-📸 *Print esperado:* Pipeline `build-and-deploy` finalizado com sucesso no GitHub Actions.
 
 ---
-
 ## ☸️ Etapa 3 – Criação dos Manifests Kubernetes
 
 Repositório: [k8s-deploy](https://github.com/Lucasbianchleite/k8s-deploy)
 
+No repositório, os principais arquivos para o deploy no Kubernetes são:
+
+| Arquivo             | Função / Descrição                                                                 |
+|--------------------|-----------------------------------------------------------------------------------|
+| `deployment.yaml`  | Define o Deployment da aplicação, incluindo número de réplicas, container e probes. |
+| `service.yaml`     | Define o Service que expõe a aplicação dentro do cluster Kubernetes.
 **Arquivo `deployment.yaml`**
 ```yaml
 apiVersion: apps/v1
@@ -204,7 +206,6 @@ spec:
   type: ClusterIP
 ```
 
-📸 *Print esperado:* Commit automático de atualização de tag da imagem pelo GitHub Actions.
 
 ---
 
@@ -229,23 +230,43 @@ Senha:
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 --decode
 ```
 
-📸 *Print esperado:* Dashboard do Argo CD acessível e mostrando todos os pods como *Running*.
+📸 <img width="1916" height="990" alt="image" src="https://github.com/user-attachments/assets/fb73c720-3bda-4283-aa6a-bcb04c2551c4" />
+
 
 ---
 
 ## 🌐 Etapa 5 – Criar a Aplicação no Argo CD
 
-No painel do Argo CD:
-- **Application Name:** hello-app  
-- **Project:** default  
-- **Repository URL:** https://github.com/Lucasbianchleite/k8s-deploy  
-- **Revision:** main  
-- **Path:** /  
-- **Cluster:** in-cluster  
-- **Namespace:** default  
-- **Sync Policy:** Auto-Sync ✅
+No painel do **Argo CD**, você deve criar uma nova aplicação.  
+⚙️ **Importante:** Substitua os valores abaixo pelos **dados do seu próprio repositório e ambiente** (como nome da aplicação, URL do repositório, branch e namespace, se forem diferentes).
 
-📸 *Print esperado:* Aplicação `hello-app` sincronizada e com status **Healthy / Synced**.
+---
+
+### 🧭 Configurações da Aplicação
+
+| Campo | Valor de Exemplo | Descrição |
+|-------|------------------|-----------|
+| **Application Name** | `hello-app` | Nome da aplicação dentro do Argo CD. Use um nome curto e sem espaços. |
+| **Project** | `default` | Projeto padrão do Argo CD. Pode ser alterado se você tiver múltiplos projetos configurados. |
+| **Repository URL** | `https://github.com/Lucasbianchleite/k8s-deploy` | URL do repositório Git onde estão os manifests Kubernetes (`deployment.yaml`, `service.yaml`, etc.). Substitua pelo seu repositório. |
+| **Revision** | `main` | Branch do repositório que o Argo CD deve monitorar. Pode ser `main`, `master` ou outra branch. |
+| **Path** | `/` | Caminho dentro do repositório onde estão os arquivos YAML. Se estiverem em uma subpasta (ex: `/k8s`), ajuste aqui. |
+| **Cluster** | `in-cluster` | Define em qual cluster Kubernetes a aplicação será implantada. “in-cluster” indica o cluster onde o Argo CD está instalado. |
+| **Namespace** | `default` | Namespace onde a aplicação será criada dentro do cluster. Pode ser outro, como `dev`, `prod` etc. |
+| **Sync Policy** | `Auto-Sync ✅` | Faz com que o Argo CD sincronize automaticamente as alterações no repositório Git com o cluster Kubernetes (GitOps). |
+
+---
+
+### 💡 Dica
+
+Após configurar todos os campos, clique em **Create**.  
+O Argo CD irá:
+1. Ler os manifests YAML do repositório.
+2. Implantar automaticamente sua aplicação no cluster Kubernetes.
+3. Manter o estado sincronizado com o Git — ou seja, qualquer mudança feita no Git será refletida automaticamente no cluster.
+
+📸 <img width="1864" height="953" alt="image" src="https://github.com/user-attachments/assets/d9e31aaf-b8d1-467d-89ed-2753c0a9266b" />
+
 
 ---
 
