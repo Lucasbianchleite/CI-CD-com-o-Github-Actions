@@ -30,7 +30,7 @@ Automatizar o ciclo completo de desenvolvimento, build, deploy e execução de u
 
 ## ✅ Pré-requisitos
 
-- Windows 10/11 com PowerShell
+- Windows 10/11 com WSL2
 - Conta no **GitHub**
 - Conta no **Docker Hub**
 - **Rancher Desktop** com Kubernetes habilitado (v1.28+)
@@ -48,7 +48,7 @@ Automatizar o ciclo completo de desenvolvimento, build, deploy e execução de u
 | [k8s-deploy](https://github.com/Lucasbianchleite/k8s-deploy) | Contém os manifests Kubernetes (Deployment, Service) observados pelo Argo CD |
 
 ---
-
+api-fastapi
 ## 🧩 Etapa 1 – Criação da Aplicação FastAPI
 
 **Arquivo `main.py`**
